@@ -14,28 +14,32 @@ module Scetis
 
         def add_note(title, content)
             @db.execute("INSERT INTO notes (title, content) VALUES (?, ?)", [title, content])
-            @db.last_insert_row_id
         end
 
-        def set_file(id, is_file)
-            @db.execute("UPDATE notes SET is_file = ? WHERE id = ?", [is_file, id])
+        def set_file(title, is_file)
+            @db.execute("UPDATE notes SET is_file = ? WHERE title = ?", [is_file, title])
         end
 
-        def update_content(id, content)
-            @db.execute("UPDATE notes SET content = ? WHERE id = ?", [content, id])
+        def update_content(title, content)
+            @db.execute("UPDATE notes SET content = ? WHERE title = ?", [content, title])
         end
 
         def all_notes
-            @db.execute("SELECT id, title, content, is_file FROM notes ORDER BY id DESC")
+            @db.execute("SELECT title, content, is_file FROM notes ORDER BY rowid DESC")
         end
 
-        def find_note(id)
-            @db.get_first_row("SELECT id, title, content, is_file FROM notes WHERE id = ?", [id])
+        def note_exists?(title)
+            !@db.get_first_row("SELECT 1 FROM notes WHERE title = ?", [title]).nil?
         end
 
-        def delete_note(id)
-            @db.execute("DELETE FROM notes WHERE id = ?", [id])
-            @db.changes > 0
+        def find_note(title)
+            @db.get_first_row("SELECT title, content, is_file FROM notes WHERE title = ?", [title]) ||
+                raise(Error, "Note not found: #{title}")
+        end
+
+        def delete_note(title)
+            @db.execute("DELETE FROM notes WHERE title = ?", [title])
+            raise Error, "Note not found: #{title}" if @db.changes.zero?
         end
 
         def close
@@ -45,19 +49,13 @@ module Scetis
         private
 
         def setup
-          @db.execute(<<~SQL)
-            CREATE TABLE IF NOT EXISTS notes (
-              id INTEGER PRIMARY KEY,
-              title TEXT NOT NULL,
-              content TEXT NOT NULL,
-              is_file INTEGER NOT NULL DEFAULT 0
-            )
-          SQL
-
-          columns = @db.execute("PRAGMA table_info(notes)").map { |c| c["name"] }
-          return if columns.include?("is_file")
-
-          @db.execute("ALTER TABLE notes ADD COLUMN is_file INTEGER NOT NULL DEFAULT 0")
+            @db.execute(<<~SQL)
+              CREATE TABLE IF NOT EXISTS notes (
+                title TEXT PRIMARY KEY NOT NULL,
+                content TEXT NOT NULL,
+                is_file INTEGER NOT NULL DEFAULT 0
+              )
+            SQL
         end
     end
 end

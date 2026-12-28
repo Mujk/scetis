@@ -11,47 +11,54 @@ module Scetis
     def show
       with_db do |db|
         db.all_notes.each do |note|
-          puts "[#{note['id']}] #{note['title']} is file: #{note['is_file']}"
+          puts "#{note['title']} is file: #{note['is_file']}"
         end
       end
     end
 
-    desc "find ID", "find note"
-    def find(id)
+    desc "find TITLE", "find note"
+    def find(title)
+      title = title.downcase
       with_db do |db|
-        note = db.find_note(id.to_i)
-        puts "[#{note['id']}] #{note['title']} is file: #{note['is_file']}\n#{note['content']}" if note
+        note = db.find_note(title)
+        puts "#{note['title']} is file: #{note['is_file']}\n#{note['content']}"
       end
     end
 
-    desc "add TITLE", "new note"
+    desc "add TITLE", "new note, TITLE must be a single unique word"
     def add(title)
-      content = read_from_editor
-      return if content.nil? || content.strip.empty?
+      title = title.downcase
+      abort "Title must be a single word: #{title.inspect}" unless title.match?(/\A[^[:space:]]+\z/)
 
       with_db do |db|
-        id = db.add_note(title, content)
+        abort "Note already exists: #{title}" if db.note_exists?(title)
+
+        content = read_from_editor
+        next if content.nil? || content.strip.empty?
+
+        db.add_note(title, content)
       end
     end
 
-    desc "file ID (0 | 1)", "save note as file in ~/notes (1) or not (0)"
-    def file(id, is_file)
+    desc "file TITLE (0 | 1)", "save note as file in ~/notes (1) or not (0)"
+    def file(title, is_file)
+      title = title.downcase
       return unless %w[0 1].include?(is_file)
 
       with_db do |db|
-        note = db.find_note(id.to_i)
-        next unless note
+        note = db.find_note(title)
+        next if is_file == "1" && !write_note_file(note)
 
-        write_note_file(note) if is_file == "1"
-        db.set_file(note["id"], is_file.to_i)
+        db.set_file(title, is_file.to_i)
       end
     end
 
-    desc "edit ID", "edit note"
-    def edit(id)
+    desc "edit TITLE", "edit note"
+    def edit(title)
+      title = title.downcase
       with_db do |db|
-        note = db.find_note(id.to_i)
-        path = note_path(note)
+        note = db.find_note(title)
+        path = Scetis::Config.note_path(title)
         is_file = note["is_file"] == 1
         current = is_file && File.exist?(path) ? File.read(path) : note["content"]
 
@@ -62,14 +69,15 @@ module Scetis
           FileUtils.mkdir_p(Scetis::Config.notes_dir)
           File.write(path, content)
         end
-        db.update_content(note["id"], content)
+        db.update_content(title, content)
       end
     end
 
-    desc "delete ID", "Delete note"
-    def delete(id)
+    desc "delete TITLE", "Delete note"
+    def delete(title)
+      title = title.downcase
       with_db do |db|
-        db.delete_note(id.to_i)
+        db.delete_note(title)
       end
     end
 
@@ -77,15 +85,12 @@ module Scetis
 
     def write_note_file(note)
       FileUtils.mkdir_p(Scetis::Config.notes_dir)
-      path = note_path(note)
+      path = Scetis::Config.note_path(note["title"])
       File.open(path, File::WRONLY | File::CREAT | File::EXCL) { |f| f.write(note["content"]) }
+      true
     rescue Errno::EEXIST
       warn "File already exists, not overwritten: #{path}"
-    end
-
-    def note_path(note)
-      name = note["title"].downcase.gsub(/[^\p{Alnum}]+/, "-")[0, 50]
-      File.join(Scetis::Config.notes_dir, "#{note['id']}-#{name}.txt")
+      false
     end
 
     def read_from_editor(initial = "")

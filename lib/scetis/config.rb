@@ -19,6 +19,11 @@ module Scetis
       DEFAULT_NOTES_DIR
     end
 
+    def self.note_path(title)
+      name = title.downcase.gsub(/[^\p{Alnum}]+/, "-")[0, 50]
+      File.join(notes_dir, "#{name}.txt")
+    end
+
     def self.editor
       return ENV["SCETIS_EDITOR"] if ENV["SCETIS_EDITOR"] && !ENV["SCETIS_EDITOR"].empty?
 
