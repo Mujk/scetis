@@ -1,8 +1,10 @@
 require "sqlite3"
+require "fileutils"
 
 module Scetis
     class DB
-        def initialize(path = "scetis.db")
+        def initialize(path)
+            FileUtils.mkdir_p(File.dirname(path))
             @db = SQLite3::Database.new(path, results_as_hash: true)
             @db.busy_timeout = 5000
             @db.execute("PRAGMA journal_mode = WAL")
