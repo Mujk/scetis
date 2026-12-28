@@ -46,6 +46,25 @@ module Scetis
       end
     end
 
+    desc "edit ID", "edit note"
+    def edit(id)
+      with_db do |db|
+        note = db.find_note(id.to_i)
+        path = note_path(note)
+        is_file = note["is_file"] == 1
+        current = is_file && File.exist?(path) ? File.read(path) : note["content"]
+
+        content = read_from_kakoune(current)
+        next if content.nil? || content.strip.empty?
+
+        if is_file
+          FileUtils.mkdir_p(Scetis::Config.notes_dir)
+          File.write(path, content)
+        end
+        db.update_content(note["id"], content)
+      end
+    end
+
     desc "delete ID", "Delete note"
     def delete(id)
       with_db do |db|
@@ -68,8 +87,9 @@ module Scetis
       File.join(Scetis::Config.notes_dir, "#{note['id']}-#{name}.txt")
     end
 
-    def read_from_kakoune
+    def read_from_kakoune(initial = "")
       Tempfile.create(["scetis-", ".txt"]) do |file|
+        file.write(initial)
         file.close
         initial_mtime = File.mtime(file.path)
 

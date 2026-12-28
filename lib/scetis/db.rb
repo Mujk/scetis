@@ -21,6 +21,10 @@ module Scetis
             @db.execute("UPDATE notes SET is_file = ? WHERE id = ?", [is_file, id])
         end
 
+        def update_content(id, content)
+            @db.execute("UPDATE notes SET content = ? WHERE id = ?", [content, id])
+        end
+
         def all_notes
             @db.execute("SELECT id, title, content, is_file FROM notes ORDER BY id DESC")
         end
