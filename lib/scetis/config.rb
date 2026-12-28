@@ -8,6 +8,7 @@ module Scetis
     CONFIG_DIR = File.join(ENV.fetch("XDG_CONFIG_HOME", File.expand_path("~/.config")), "scetis")
     CONFIG_PATH = File.join(CONFIG_DIR, "config.yml")
     DEFAULT_NOTES_DIR = File.expand_path("~/notes")
+    DEFAULT_EDITOR = "nano"
 
     def self.notes_dir
       return File.expand_path(ENV["SCETIS_NOTES_DIR"]) if ENV["SCETIS_NOTES_DIR"] && !ENV["SCETIS_NOTES_DIR"].empty?
@@ -16,6 +17,15 @@ module Scetis
       return File.expand_path(data["notes_dir"]) if data["notes_dir"] && !data["notes_dir"].empty?
 
       DEFAULT_NOTES_DIR
+    end
+
+    def self.editor
+      return ENV["SCETIS_EDITOR"] if ENV["SCETIS_EDITOR"] && !ENV["SCETIS_EDITOR"].empty?
+
+      data = load
+      return data["editor"] if data["editor"] && !data["editor"].empty?
+
+      DEFAULT_EDITOR
     end
 
     def self.set_notes_dir(path)

@@ -3,6 +3,7 @@
 require "thor"
 require "tempfile"
 require "fileutils"
+require "shellwords"
 
 module Scetis
   class CLI < Thor
@@ -25,7 +26,7 @@ module Scetis
 
     desc "add TITLE", "new note"
     def add(title)
-      content = read_from_kakoune
+      content = read_from_editor
       return if content.nil? || content.strip.empty?
 
       with_db do |db|
@@ -54,7 +55,7 @@ module Scetis
         is_file = note["is_file"] == 1
         current = is_file && File.exist?(path) ? File.read(path) : note["content"]
 
-        content = read_from_kakoune(current)
+        content = read_from_editor(current)
         next if content.nil? || content.strip.empty?
 
         if is_file
@@ -87,13 +88,14 @@ module Scetis
       File.join(Scetis::Config.notes_dir, "#{note['id']}-#{name}.txt")
     end
 
-    def read_from_kakoune(initial = "")
+    def read_from_editor(initial = "")
       Tempfile.create(["scetis-", ".txt"]) do |file|
         file.write(initial)
         file.close
         initial_mtime = File.mtime(file.path)
 
-        system("kak", file.path)
+        editor = Scetis::Config.editor
+        warn "Editor not found: #{editor}" if system(*editor.shellsplit, file.path).nil?
 
         return nil if File.mtime(file.path) == initial_mtime
 
