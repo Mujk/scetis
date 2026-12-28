@@ -3,6 +3,7 @@ require "sqlite3"
 module Scetis
     class DB
         def initialize(path = "scetis.db")
+            FileUtils.mkdir_p(File.dirname(path))
             @db = SQLite3::Database.new(path, results_as_hash: true)
             @db.busy_timeout = 5000
             @db.execute("PRAGMA journal_mode = WAL")
@@ -26,6 +27,10 @@ module Scetis
         def delete_note(id)
             @db.execute("DELETE FROM notes WHERE id = ?", [id])
             @db.changes > 0
+        end
+
+        def close
+            @db&.close
         end
 
         private
