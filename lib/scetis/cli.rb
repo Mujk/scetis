@@ -11,7 +11,7 @@ module Scetis
     def show
       with_db do |db|
         db.all_notes.each do |note|
-          puts "#{note['title']} is file: #{note['is_file']}"
+          puts "#{note['title']} [is file: #{note['is_file']}]"
         end
       end
     end
