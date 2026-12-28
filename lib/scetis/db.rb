@@ -2,7 +2,7 @@ require "sqlite3"
 
 module Scetis
     class DB
-        def initilize(path = "scetis.db")
+        def initialize(path = "scetis.db")
             @db = SQLite3::Database.new(path, results_as_hash: true)
             @db.busy_timeout = 5000
             @db.execute("PRAGMA journal_mode = WAL")
