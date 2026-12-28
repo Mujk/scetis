@@ -1,30 +1,68 @@
 # frozen_string_literal: true
 
 require "thor"
+require "tempfile"
 
 module Scetis
   class CLI < Thor
-    def initialize(*args)
-      super
-      @db = DB.new
+    desc "show", "show all notes"
+    def show
+      with_db do |db|
+        db.all_notes.each do |note|
+          puts "[#{note['id']}] #{note['title']}: #{note['content']}"
+        end
+      end
     end
 
-    desc "hello NAME", "Prints a greeting to NAME"
-    method_option :loud, type: :boolean, default: false, aliases: "-l", desc: "Shout the greeting"
-    def hello(name)
-      message = "Hello, #{name}!"
-      puts options[:loud] ? message.upcase : message
+    desc "find ID", "find note"
+    def find(id)
+      with_db do |db|
+        note = db.find_note(id.to_i)
+        puts "[#{note['id']}] #{note['title']}\n#{note['content']}" if note
+      end
     end
 
-    desc "version", "Prints the version of Scetis"
-    def version
-      puts "Scetis v#{Scetis::VERSION}"
+    desc "add TITLE", "new note"
+    def add(title)
+      content = read_from_kakoune
+      return if content.nil? || content.strip.empty?
+
+      with_db do |db|
+        id = db.add_note(title, content)
+      end
     end
 
-    desc "list", "show all notes"
-    def all_notes
+    desc "delete ID", "Delete note"
+    def delete(id)
+      with_db do |db|
+        db.delete_note(id.to_i)
+      end
+    end
 
+    private
+
+    def read_from_kakoune
+      Tempfile.create(["scetis-", ".txt"]) do |file|
+        file.close
+        initial_mtime = File.mtime(file.path)
+
+        system("kak", file.path)
+
+        return nil if File.mtime(file.path) == initial_mtime
+
+        File.read(file.path)
+      end
+    end
+
+
+    def with_db
+      db = Scetis::DB.new(Scetis::DEFAULT_DB_PATH)
+      yield db
+    rescue SQLite3::Exception => e
+      warn "Database error: #{e.message}"
+      exit 1
+    ensure
+      db&.close
     end
   end
 end
-
