@@ -11,7 +11,7 @@ module Scetis
     def show
       with_db do |db|
         db.all_notes.each do |note|
-          puts "#{note['title']} [is file: #{note['is_file']}]"
+          puts "#{note['title']}#{' [is file]' if note['is_file'] == 1}"
         end
       end
     end
@@ -21,7 +21,7 @@ module Scetis
       title = title.downcase
       with_db do |db|
         note = db.find_note(title)
-        puts "#{note['title']} is file: #{note['is_file']}\n#{note['content']}"
+        puts "#{note['title']}#{' [is file]' if note['is_file'] == 1}\n#{note['content']}"
       end
     end
 
