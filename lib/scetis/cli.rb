@@ -56,9 +56,8 @@ module Scetis
     private
 
     def write_note_file(note)
-      FileUtils.mkdir_p(Scetis::NOTES_DIR)
+      FileUtils.mkdir_p(Scetis::Config.notes_dir)
       path = note_path(note)
-      # EXCL: only ever create new files, never overwrite existing ones
       File.open(path, File::WRONLY | File::CREAT | File::EXCL) { |f| f.write(note["content"]) }
     rescue Errno::EEXIST
       warn "File already exists, not overwritten: #{path}"
@@ -66,7 +65,7 @@ module Scetis
 
     def note_path(note)
       name = note["title"].downcase.gsub(/[^\p{Alnum}]+/, "-")[0, 50]
-      File.join(Scetis::NOTES_DIR, "#{note['id']}-#{name}.txt")
+      File.join(Scetis::Config.notes_dir, "#{note['id']}-#{name}.txt")
     end
 
     def read_from_kakoune
