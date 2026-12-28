@@ -2,6 +2,7 @@
 
 require "thor"
 require "tempfile"
+require "fileutils"
 
 module Scetis
   class CLI < Thor
@@ -9,7 +10,7 @@ module Scetis
     def show
       with_db do |db|
         db.all_notes.each do |note|
-          puts "[#{note['id']}] #{note['title']}: #{note['content']}"
+          puts "[#{note['id']}] #{note['title']} is file: #{note['is_file']}"
         end
       end
     end
@@ -18,7 +19,7 @@ module Scetis
     def find(id)
       with_db do |db|
         note = db.find_note(id.to_i)
-        puts "[#{note['id']}] #{note['title']}\n#{note['content']}" if note
+        puts "[#{note['id']}] #{note['title']} is file: #{note['is_file']}\n#{note['content']}" if note
       end
     end
 
@@ -32,6 +33,19 @@ module Scetis
       end
     end
 
+    desc "file ID (0 | 1)", "save note as file in ~/notes (1) or not (0)"
+    def file(id, is_file)
+      return unless %w[0 1].include?(is_file)
+
+      with_db do |db|
+        note = db.find_note(id.to_i)
+        next unless note
+
+        write_note_file(note) if is_file == "1"
+        db.set_file(note["id"], is_file.to_i)
+      end
+    end
+
     desc "delete ID", "Delete note"
     def delete(id)
       with_db do |db|
@@ -40,6 +54,20 @@ module Scetis
     end
 
     private
+
+    def write_note_file(note)
+      FileUtils.mkdir_p(Scetis::NOTES_DIR)
+      path = note_path(note)
+      # EXCL: only ever create new files, never overwrite existing ones
+      File.open(path, File::WRONLY | File::CREAT | File::EXCL) { |f| f.write(note["content"]) }
+    rescue Errno::EEXIST
+      warn "File already exists, not overwritten: #{path}"
+    end
+
+    def note_path(note)
+      name = note["title"].downcase.gsub(/[^\p{Alnum}]+/, "-")[0, 50]
+      File.join(Scetis::NOTES_DIR, "#{note['id']}-#{name}.txt")
+    end
 
     def read_from_kakoune
       Tempfile.create(["scetis-", ".txt"]) do |file|
