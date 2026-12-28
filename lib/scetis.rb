@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "scetis/version"
-require_relative "scetis/version"
+require_relative "scetis/db"
 require_relative "scetis/cli"
 
 
