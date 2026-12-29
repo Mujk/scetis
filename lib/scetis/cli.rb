@@ -7,6 +7,11 @@ require "shellwords"
 
 module Scetis
   class CLI < Thor
+    desc "version", "show version"
+    def version
+      puts Scetis::VERSION
+    end
+
     desc "show", "show all notes"
     def show
       with_db do |db|
