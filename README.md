@@ -16,7 +16,7 @@ scetis help
 Notes are identified by their title, which must be a single unique word. Titles are always saved in lower case.
 ## Configs
 The config can be found in `~/.config/scetis/config.yml`
-### Evioroment variables
+### Environment variables
 `SCETIS_EDITOR` sets prefered editor \
 `SCETIS_NOTES_DIR` sets dir where plain text notes are saved
 ### notes dir
