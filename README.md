@@ -28,3 +28,17 @@ The default editor is `nano`
 notes_dir: /path/to/notes
 editor: nvim
 ```
+## Shell integration (fzf)
+
+An optional POSIX wrapper script is provided in `contrib/scetis-fzf` to fuzzy-search notes with `fzf`, opening the selected note in `scetis edit` or creating a new one with `scetis add` if nothing matches.
+
+Requires `fzf`.
+
+### Install
+
+Copy the script to a directory in your `$PATH` and make it executable:
+
+```sh
+mkdir -p ~/.local/bin
+install -m 755 contrib/scetis-fzf ~/.local/bin/scetis-fzf
+```

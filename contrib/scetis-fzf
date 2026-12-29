@@ -1,0 +1,20 @@
+#!/bin/sh
+
+if ! command -v fzf >/dev/null 2>&1; then
+    printf '%s\n' "notes: fzf is required" >&2
+    exit 1
+fi
+
+out=$(scetis show | fzf --print-query)
+status=$?
+
+if [ "$status" -eq 0 ]; then
+    match=$(printf '%s\n' "$out" | sed -n '2p')
+    exec scetis edit "${match%% *}"
+elif [ "$status" -eq 1 ]; then
+    query=$(printf '%s\n' "$out" | sed -n '1p')
+    if [ -n "$query" ]; then
+        exec scetis add "$query"
+    fi
+fi
+
