@@ -118,7 +118,6 @@ module Scetis
       end
     end
 
-
     def with_db
       db = Scetis::DB.new(Scetis::DEFAULT_DB_PATH)
       yield db

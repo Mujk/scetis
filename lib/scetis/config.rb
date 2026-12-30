@@ -48,4 +48,3 @@ module Scetis
     end
   end
 end
-
