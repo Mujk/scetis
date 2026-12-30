@@ -7,6 +7,10 @@ require "shellwords"
 
 module Scetis
   class CLI < Thor
+    def self.exit_on_failure?
+      true
+    end
+
     desc "version", "show version"
     def version
       puts Scetis::VERSION
