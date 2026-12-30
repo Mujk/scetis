@@ -111,9 +111,10 @@ module Scetis
         editor = Scetis::Config.editor
         warn "Editor not found: #{editor}" if system(*editor.shellsplit, file.path).nil?
 
-        return nil if File.mtime(file.path) == initial_mtime
+        content = File.read(file.path)
+        return nil if File.mtime(file.path) == initial_mtime && content.b == initial.b
 
-        File.read(file.path)
+        content
       end
     end
 
