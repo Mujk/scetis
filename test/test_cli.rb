@@ -34,11 +34,9 @@ class TestCLI < Scetis::TestCase
     assert_equal "todo [is file]\nbuy milk\n", run_cli("find", "todo").first
   end
 
-  def test_missing_note_raises
+  def test_missing_note_exits_with_message
     [%w[find nope], %w[edit nope], %w[delete nope], %w[file nope 1]].each do |args|
-      error = assert_raises(Scetis::Error, args.inspect) { run_cli(*args) }
-
-      assert_equal "Note not found: nope", error.message
+      assert_equal "Note not found: nope\n", assert_aborts(*args), args.inspect
     end
   end
 

@@ -117,6 +117,9 @@ module Scetis
     def with_db
       db = Scetis::DB.new(Scetis::DEFAULT_DB_PATH)
       yield db
+    rescue Scetis::Error => e
+      warn e.message
+      exit 1
     rescue SQLite3::Exception => e
       warn "Database error: #{e.message}"
       exit 1
