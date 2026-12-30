@@ -40,6 +40,11 @@ class TestCLI < Scetis::TestCase
     end
   end
 
+  def test_usage_errors_exit_with_failure
+    assert_match(/Could not find command/, assert_aborts("bogus"))
+    assert_match(/was called with no arguments/, assert_aborts("find"))
+  end
+
   # add
 
   def test_add_saves_editor_content_under_lower_case_title
@@ -183,6 +188,18 @@ class TestCLI < Scetis::TestCase
     run_cli("edit", "todo")
 
     assert_equal "old", note("todo")["content"]
+  end
+
+  def test_edit_detects_save_with_unchanged_mtime
+    seed("todo", "old")
+    ENV["SCETIS_EDITOR"] = write_script(File.join(TEST_HOME, "editor"), <<~SH)
+      touch -r "$1" '#{@seen}'
+      printf new > "$1"
+      touch -r '#{@seen}' "$1"
+    SH
+    run_cli("edit", "todo")
+
+    assert_equal "new", note("todo")["content"]
   end
 
   # delete
