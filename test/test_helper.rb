@@ -32,8 +32,8 @@ module Scetis
     private
 
     def write_config(yaml)
-      FileUtils.mkdir_p(Config::CONFIG_DIR)
-      File.write(Config::CONFIG_PATH, yaml)
+      FileUtils.mkdir_p(CONFIG_DIR)
+      File.write(CONFIG_PATH, yaml)
     end
 
     def write_script(path, body)

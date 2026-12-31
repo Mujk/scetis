@@ -5,11 +5,6 @@ require "fileutils"
 
 module Scetis
   class Config
-    CONFIG_DIR = File.join(ENV.fetch("XDG_CONFIG_HOME", File.expand_path("~/.config")), "scetis")
-    CONFIG_PATH = File.join(CONFIG_DIR, "config.yml")
-    DEFAULT_NOTES_DIR = File.expand_path("~/notes")
-    DEFAULT_EDITOR = "nano"
-
     def self.notes_dir
       return File.expand_path(ENV["SCETIS_NOTES_DIR"]) if ENV["SCETIS_NOTES_DIR"] && !ENV["SCETIS_NOTES_DIR"].empty?
 
