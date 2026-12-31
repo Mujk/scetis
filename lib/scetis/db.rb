@@ -26,6 +26,15 @@ module Scetis
       @db.execute("UPDATE notes SET content = ? WHERE title = ?", [content, title])
     end
 
+    def rename_note(title, new_title)
+      @db.transaction do
+        @db.execute("UPDATE notes SET title = ? WHERE title = ?", [new_title, title])
+        raise Error, "Note not found: #{title}" if @db.changes.zero?
+
+        yield if block_given?
+      end
+    end
+
     def all_notes
       @db.execute("SELECT title, content, is_file FROM notes ORDER BY rowid DESC")
     end

@@ -37,10 +37,8 @@ module Scetis
     desc "add TITLE", "new note, TITLE must be a single unique word"
     def add(title)
       title = title.downcase
-      abort "Title must be a single word: #{title.inspect}" unless title.match?(/\A[^[:space:]]+\z/)
-
       with_db do |db|
-        abort "Note already exists: #{title}" if db.note_exists?(title)
+        check_new_title(db, title)
 
         content = read_from_editor
         next if content.nil? || content.strip.empty?
@@ -82,6 +80,20 @@ module Scetis
       end
     end
 
+    desc "rename TITLE NEW_TITLE", "rename note, NEW_TITLE must be a single unique word"
+    def rename(title, new_title)
+      title = title.downcase
+      new_title = new_title.downcase
+      with_db do |db|
+        note = db.find_note(title)
+        check_new_title(db, new_title)
+
+        db.rename_note(title, new_title) do
+          rename_note_file(title, new_title) if note["is_file"] == 1
+        end
+      end
+    end
+
     desc "delete TITLE", "Delete note"
     def delete(title)
       title = title.downcase
@@ -91,6 +103,22 @@ module Scetis
     end
 
     private
+
+    def check_new_title(db, title)
+      abort "Title must be a single word: #{title.inspect}" unless title.match?(/\A[^[:space:]]+\z/)
+      abort "Note already exists: #{title}" if db.note_exists?(title)
+    end
+
+    def rename_note_file(title, new_title)
+      path = Scetis::Config.note_path(title)
+      new_path = Scetis::Config.note_path(new_title)
+      return if path == new_path
+      raise Error, "File already exists, not overwritten: #{new_path}" if File.exist?(new_path)
+
+      File.rename(path, new_path) if File.exist?(path)
+    rescue SystemCallError => e
+      raise Error, "Could not rename file: #{e.message}"
+    end
 
     def write_note_file(note)
       FileUtils.mkdir_p(Scetis::Config.notes_dir)
