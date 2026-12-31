@@ -73,6 +73,23 @@ class TestDB < Scetis::TestCase
     assert_equal 0, @db.find_note("one")["is_file"]
   end
 
+  def test_rename_only_changes_given_note
+    @db.add_note("one", "x")
+    @db.add_note("two", "y")
+    @db.rename_note("one", "three")
+
+    assert_equal(%w[two three], @db.all_notes.map { |note| note["title"] })
+    assert_equal "x", @db.find_note("three")["content"]
+  end
+
+  def test_rename_is_rolled_back_when_block_raises
+    @db.add_note("one", "x")
+
+    assert_raises(Scetis::Error) { @db.rename_note("one", "two") { raise Scetis::Error, "failed" } }
+    assert @db.note_exists?("one")
+    refute @db.note_exists?("two")
+  end
+
   def test_delete_only_removes_given_note
     @db.add_note("one", "x")
     @db.add_note("two", "x")
@@ -87,6 +104,7 @@ class TestDB < Scetis::TestCase
 
     assert_equal "Note not found: nope", error.message
     assert_raises(Scetis::Error) { @db.delete_note("nope") }
+    assert_raises(Scetis::Error) { @db.rename_note("nope", "new") }
   end
 
   def test_notes_survive_reopening

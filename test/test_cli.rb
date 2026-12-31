@@ -35,7 +35,7 @@ class TestCLI < Scetis::TestCase
   end
 
   def test_missing_note_exits_with_message
-    [%w[find nope], %w[edit nope], %w[delete nope], %w[file nope 1]].each do |args|
+    [%w[find nope], %w[edit nope], %w[delete nope], %w[file nope 1], %w[rename nope new]].each do |args|
       assert_equal "Note not found: nope\n", assert_aborts(*args), args.inspect
     end
   end
@@ -202,6 +202,101 @@ class TestCLI < Scetis::TestCase
     assert_equal "new", note("todo")["content"]
   end
 
+  # rename
+
+  def test_rename_changes_title_only
+    seed("todo", "buy milk")
+    seed("other", "x")
+    run_cli("rename", "TODO", "Shopping")
+
+    assert_nil note("todo")
+    assert_equal({ "title" => "shopping", "content" => "buy milk", "is_file" => 0 }, note("shopping"))
+    assert_equal "other\nshopping\n", run_cli("show").first
+  end
+
+  def test_rename_rejects_titles_that_are_not_a_single_word
+    seed("todo", "x")
+
+    ["two words", ""].each do |title|
+      assert_match(/Title must be a single word/, assert_aborts("rename", "todo", title))
+    end
+    refute_nil note("todo")
+  end
+
+  def test_rename_rejects_existing_title
+    seed("todo", "x")
+    seed("other", "y")
+
+    %w[OTHER todo].each do |title|
+      assert_match(/Note already exists: #{title.downcase}/, assert_aborts("rename", "todo", title))
+    end
+    assert_equal "x", note("todo")["content"]
+    assert_equal "y", note("other")["content"]
+  end
+
+  def test_rename_moves_file
+    seed("todo", "x", is_file: 1)
+    write_note_file("todo", "changed on disk")
+    run_cli("rename", "todo", "new")
+
+    assert_equal 1, note("new")["is_file"]
+    assert_equal "changed on disk", File.read(note_file("new"))
+    refute_path_exists note_file("todo")
+  end
+
+  def test_rename_does_not_overwrite_existing_file
+    seed("todo", "x", is_file: 1)
+    write_note_file("todo", "x")
+    write_note_file("new", "precious")
+
+    assert_match(/File already exists, not overwritten/, assert_aborts("rename", "todo", "new"))
+    assert_equal "precious", File.read(note_file("new"))
+    assert_equal "x", File.read(note_file("todo"))
+    refute_nil note("todo")
+    assert_nil note("new")
+  end
+
+  def test_rename_is_undone_when_file_cannot_be_renamed
+    seed("todo", "x", is_file: 1)
+    write_note_file("todo", "x")
+    failing = ->(*) { raise Errno::EACCES }
+    original = File.method(:rename)
+    silence_redefinition { File.define_singleton_method(:rename, &failing) }
+
+    assert_match(/Could not rename file/, assert_aborts("rename", "todo", "new"))
+    refute_nil note("todo")
+    assert_nil note("new")
+  ensure
+    silence_redefinition { File.define_singleton_method(:rename, original) }
+  end
+
+  def test_rename_works_when_file_is_missing
+    seed("todo", "x", is_file: 1)
+    run_cli("rename", "todo", "new")
+
+    assert_equal 1, note("new")["is_file"]
+    refute_path_exists note_file("new")
+  end
+
+  def test_rename_keeps_file_when_both_titles_share_its_name
+    seed("a.b", "x", is_file: 1)
+    write_note_file("a-b", "x")
+    run_cli("rename", "a.b", "a_b")
+
+    refute_nil note("a_b")
+    assert_path_exists note_file("a-b")
+  end
+
+  def test_rename_leaves_file_of_unmarked_note
+    seed("todo", "x")
+    write_note_file("todo", "x")
+    run_cli("rename", "todo", "new")
+
+    refute_nil note("new")
+    assert_path_exists note_file("todo")
+    refute_path_exists note_file("new")
+  end
+
   # delete
 
   def test_delete_removes_only_given_note
@@ -247,6 +342,14 @@ class TestCLI < Scetis::TestCase
       cat '#{replacement}' > "$1"
       touch -t 203001010000 "$1"
     SH
+  end
+
+  def silence_redefinition
+    verbose = $VERBOSE
+    $VERBOSE = nil
+    yield
+  ensure
+    $VERBOSE = verbose
   end
 
   def with_db
