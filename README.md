@@ -14,6 +14,21 @@ scetis help
 
 ## Usage
 Notes are identified by their title, which must be a single unique word. Titles are always saved in lower case.
+
+```
+Commands:
+  scetis add TITLE               # new note, TITLE must be a single unique word
+  scetis delete TITLE            # Delete note
+  scetis edit TITLE              # edit note
+  scetis file TITLE (0 | 1)      # save note as file in ~/notes (1) or not (0)
+  scetis find TITLE              # find note
+  scetis help [COMMAND]          # Describe available commands or one specific command
+  scetis rename TITLE NEW_TITLE  # rename note, NEW_TITLE must be a single unique word
+  scetis show                    # show all notes
+  scetis tree                    # Print a tree of all available commands
+  scetis version                 # show version
+```
+
 ## Configs
 The config can be found in `~/.config/scetis/config.yml`
 ### Environment variables
